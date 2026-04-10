@@ -1,0 +1,36 @@
+<div class="app-shell">
+  <aside class="sidebar" [class.open]="mobileNavOpen">
+    <div class="brand-block">
+      <img class="brand-logo" src="assets/casales-san-pedro-logo.svg" alt="Casales San Pedro">
+      <div>
+        <p class="eyebrow eyebrow-inverse">CASALES SAN PEDRO</p>
+        <h1>Panel</h1>
+        <p class="subtitle subtitle-inverse">{{ auth.currentUser?.nombre }}</p>
+        <p class="role-pill role-pill-inverse">{{ auth.currentUser?.role }}</p>
+      </div>
+    </div>
+
+    <nav class="side-nav">
+      <a
+        *ngFor="let link of links"
+        [routerLink]="link.to"
+        [routerLinkActive]="['active']"
+        [routerLinkActiveOptions]="{ exact: link.to === '/' }"
+        class="nav-link"
+        (click)="mobileNavOpen = false"
+      >
+        {{ link.label }}
+      </a>
+    </nav>
+
+    <button type="button" class="ghost logout-btn" (click)="logout()">Cerrar sesion</button>
+  </aside>
+
+  <main class="content-shell">
+    <button type="button" class="ghost mobile-nav-toggle" (click)="mobileNavOpen = !mobileNavOpen">
+      {{ mobileNavOpen ? 'Ocultar menu' : 'Mostrar menu' }}
+    </button>
+
+    <router-outlet></router-outlet>
+  </main>
+</div>

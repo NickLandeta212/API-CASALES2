@@ -1,0 +1,126 @@
+<main class="public-shell">
+  <section class="public-card">
+    <header class="public-header">
+      <p class="eyebrow">Reserva por QR</p>
+      <h1>Selecciona tu fecha de reserva</h1>
+      <p class="subtitle">
+        {{ loading
+          ? 'Cargando formulario de reservas...'
+          : selectedTower && selectedDepartment
+            ? 'Seleccion actual: Torre ' + selectedTower.numero + ' · Dpto ' + selectedDepartment.numero
+            : 'QR general: selecciona tu torre y departamento dentro del formulario.' }}
+      </p>
+    </header>
+
+    <p class="error-box" *ngIf="error">{{ error }}</p>
+    <p class="ok-box" *ngIf="message">{{ message }}</p>
+
+    <p *ngIf="loading">Cargando...</p>
+
+    <form class="public-form" *ngIf="!loading && step === 1" (ngSubmit)="continueToCalendar()">
+      <h3>Paso 1: tus datos</h3>
+
+      <label>
+        Nombres
+        <input type="text" [(ngModel)]="form.nombres" name="nombres" required>
+      </label>
+
+      <label>
+        Apellidos
+        <input type="text" [(ngModel)]="form.apellidos" name="apellidos" required>
+      </label>
+
+      <label>
+        Documento
+        <input type="text" [(ngModel)]="form.documento" name="documento" required>
+      </label>
+
+      <label>
+        Telefono (opcional)
+        <input type="text" [(ngModel)]="form.telefono" name="telefono">
+      </label>
+
+      <label>
+        Torre
+        <select [(ngModel)]="form.torre_id" name="torre_id" (ngModelChange)="form.departamento_id = ''" required>
+          <option value="">Selecciona tu torre</option>
+          <option *ngFor="let torre of torres" [value]="torre.id">Torre {{ torre.numero }}</option>
+        </select>
+      </label>
+
+      <label>
+        Departamento
+        <select [(ngModel)]="form.departamento_id" name="departamento_id" [disabled]="!form.torre_id" required>
+          <option value="">Selecciona tu departamento</option>
+          <option *ngFor="let dep of filteredDepartments" [value]="dep.id">Torre {{ dep.torre_numero }} · Dpto {{ dep.numero }}</option>
+        </select>
+      </label>
+
+      <button type="submit">Continuar al calendario</button>
+    </form>
+
+    <form class="public-form" *ngIf="!loading && step === 2" (ngSubmit)="submitReserva()">
+      <h3>Paso 2: seleccion de fecha</h3>
+
+      <div>
+        <p class="muted-note" style="margin-top: 0;">Calendario mensual: las fechas ocupadas o pasadas aparecen bloqueadas.</p>
+
+        <div class="calendar-nav">
+          <button type="button" class="ghost" (click)="navigateMonth(-1)">Mes anterior</button>
+          <p class="calendar-title">{{ calendar.monthLabel }}</p>
+          <button type="button" class="ghost" (click)="navigateMonth(1)">Mes siguiente</button>
+        </div>
+
+        <div class="weekday-row" aria-hidden="true">
+          <span *ngFor="let label of weekdayLabels">{{ label }}</span>
+        </div>
+
+        <div class="calendar-grid" role="listbox" aria-label="Seleccion de fecha">
+          <ng-container *ngFor="let cell of calendar.cells">
+            <div *ngIf="cell.isEmpty" class="date-empty"></div>
+            <button
+              *ngIf="!cell.isEmpty"
+              type="button"
+              class="date-chip"
+              [class.selected]="form.fecha === cell.value"
+              [disabled]="cell.disabled"
+              (click)="form.fecha = cell.value"
+            >
+              <span>{{ cell.day }}</span>
+            </button>
+          </ng-container>
+        </div>
+      </div>
+
+      <label>
+        Fecha seleccionada
+        <input type="text" [value]="form.fecha || 'Sin seleccionar'" readonly>
+      </label>
+
+      <label>
+        Observaciones (opcional)
+        <input type="text" [(ngModel)]="form.observaciones" name="observaciones">
+      </label>
+
+      <div class="proof-section">
+        <p class="proof-title">Enviar el comprobante de pago</p>
+
+        <label>
+          Foto del comprobante (opcional)
+          <input type="file" accept="image/png,image/jpeg,image/webp" (change)="handleFileChange($event)">
+        </label>
+
+        <img *ngIf="proofPreview" class="proof-preview" [src]="proofPreview" alt="Vista previa del comprobante">
+      </div>
+
+      <div class="btn-row">
+        <button type="submit" [disabled]="submitting">{{ submitting ? 'Enviando...' : 'Solicitar reserva' }}</button>
+        <button type="button" class="ghost" (click)="step = 1" [disabled]="submitting">Volver a datos</button>
+      </div>
+
+      <p class="muted-note" style="margin-top: 0;">
+        Fechas no disponibles: {{ reservedDates.length === 0 ? 'ninguna por ahora' : reservedDates.slice(0, 10).join(', ') }}
+      </p>
+    </form>
+  </section>
+</main>

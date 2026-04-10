@@ -1,0 +1,138 @@
+<section class="page-stack">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Modulo</p>
+      <h2>{{ config.title }}</h2>
+      <p class="subtitle">{{ resource === 'departamentos' ? 'Consulta registros con filtros.' : 'Gestiona registros con filtros, formularios y acciones por rol.' }}</p>
+    </div>
+  </header>
+
+  <p class="error-box" *ngIf="error">{{ error }}</p>
+  <p class="ok-box" *ngIf="message">{{ message }}</p>
+
+  <section class="panel" *ngIf="canManageReservaQr">
+    <div class="crud-head">
+      <div>
+        <h3 style="margin-bottom: 8px;">QR general permanente para reservas</h3>
+        <p class="muted-note" style="margin: 0;">Usa este mismo QR siempre. El residente escanea y selecciona torre/departamento.</p>
+      </div>
+      <button type="button" (click)="handleGenerateReservaQr()" [disabled]="reservaQrLoading">
+        {{ reservaQrLoading ? 'Cargando...' : 'Refrescar vista QR' }}
+      </button>
+    </div>
+
+    <p class="error-box" *ngIf="reservaQrError">{{ reservaQrError }}</p>
+
+    <div class="qr-wrap" *ngIf="reservaQrLink">
+      <input type="text" [value]="reservaQrLink" readonly>
+      <div class="btn-row">
+        <button type="button" class="ghost" (click)="copyQrLink()">Copiar enlace</button>
+        <a class="ghost link-btn" [href]="reservaQrLink" target="_blank" rel="noreferrer">Abrir formulario</a>
+      </div>
+      <img *ngIf="reservaQrImage" class="qr-image" [src]="reservaQrImage" alt="QR general de reservas">
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="crud-head">
+      <input class="search-input" placeholder="Buscar en este modulo..." [(ngModel)]="query">
+      <button type="button" class="ghost" (click)="resetForm()">
+        {{ canManageRecords ? 'Limpiar formulario' : 'Limpiar filtros' }}
+      </button>
+    </div>
+
+    <div class="crud-layout">
+      <div class="table-wrap">
+        <p style="padding: 16px;" *ngIf="loading">Cargando...</p>
+        <p style="padding: 16px;" *ngIf="!loading && filteredItems.length === 0">No hay registros para mostrar.</p>
+
+        <table *ngIf="!loading && filteredItems.length > 0">
+          <thead>
+            <tr>
+              <th *ngFor="let column of config.columns">{{ column.label }}</th>
+              <th *ngIf="showActionsColumn">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of filteredItems">
+              <td *ngFor="let column of config.columns">
+                <ng-container [ngSwitch]="column.key">
+                  <ng-container *ngSwitchCase="'comprobante'">
+                    <ng-container *ngIf="hasProofUrl(item); else noProof">
+                      <button type="button" class="mini ghost" (click)="proofModalUrl = getCellValue(item, 'comprobante')">Ver preview</button>
+                      <a class="link-btn" [href]="getCellValue(item, 'comprobante')" target="_blank" rel="noreferrer">Abrir</a>
+                    </ng-container>
+                    <ng-template #noProof><span class="muted-note">Sin comprobante</span></ng-template>
+                  </ng-container>
+                  <ng-container *ngSwitchDefault>{{ getCellValue(item, column.key) }}</ng-container>
+                </ng-container>
+              </td>
+
+              <td class="action-cell" *ngIf="showActionsColumn">
+                <a *ngIf="canInspectDepartment" [routerLink]="['/departamentos', item.id]" class="mini link-mini">Inspeccionar</a>
+                <button *ngIf="canManageRecords" type="button" class="mini" (click)="startEdit(item)">Editar</button>
+                <button *ngIf="canManageRecords" type="button" class="mini danger" (click)="handleDelete(item.id)">Eliminar</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <form class="crud-form" *ngIf="canManageRecords" (ngSubmit)="handleSubmit()">
+        <h3>{{ editingId ? 'Editar registro' : 'Nuevo registro' }}</h3>
+
+        <label *ngFor="let field of config.fields">
+          {{ field.label }}
+
+          <select
+            *ngIf="field.type === 'select'"
+            [ngModel]="form[field.name]"
+            [name]="field.name"
+            [disabled]="resource === 'personas' && field.name === 'departamento_id' && !form.torre_id"
+            (ngModelChange)="updateField(field.name, $event)"
+            [required]="!field.optional && !(editingId && field.optionalOnEdit)"
+          >
+            <option value="">Selecciona una opcion</option>
+            <option
+              *ngFor="let option of getOptions(field)"
+              [value]="field.optionValue ? option[field.optionValue] : option.value"
+            >
+              {{ field.optionLabel ? field.optionLabel(option) : option.label }}
+            </option>
+          </select>
+
+          <input
+            *ngIf="field.type !== 'select'"
+            [type]="field.type"
+            [ngModel]="form[field.name]"
+            [name]="field.name"
+            (ngModelChange)="updateField(field.name, $event)"
+            [required]="!field.optional && !(editingId && field.optionalOnEdit)"
+          >
+        </label>
+
+        <div class="btn-row">
+          <button type="submit">{{ editingId ? 'Actualizar' : 'Crear' }}</button>
+          <button type="button" class="ghost" *ngIf="editingId" (click)="resetForm()">Cancelar</button>
+        </div>
+      </form>
+
+      <div class="crud-form" *ngIf="!canManageRecords">
+        <h3>{{ resource === 'departamentos' ? 'Solo consulta' : 'Solo lectura' }}</h3>
+        <p>{{ resource === 'departamentos' ? 'Agregar y editar departamentos esta deshabilitado.' : 'No tienes permisos para modificar este modulo.' }}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="proof-modal-backdrop" *ngIf="proofModalUrl" (click)="proofModalUrl = ''">
+    <div class="proof-modal-panel" (click)="$event.stopPropagation()">
+      <div class="crud-head" style="margin-bottom: 10px;">
+        <h3>Comprobante de pago</h3>
+        <button type="button" class="ghost" (click)="proofModalUrl = ''">Cerrar</button>
+      </div>
+      <div class="proof-modal-image-wrap">
+        <img class="proof-modal-image" [src]="proofModalUrl" alt="Comprobante de pago">
+      </div>
+    </div>
+  </div>
+</section>
